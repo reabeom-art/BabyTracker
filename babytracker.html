@@ -296,16 +296,20 @@
     <!-- ==================== TAB 2: 타임라인 · 통계 ==================== -->
     <section id="tab-stats" class="hidden space-y-4">
       
-      <!-- 날짜 이동 컨트롤 -->
+      <!-- 날짜 이동 컨트롤 (좌우 1일 이동 + 중앙 날짜 터치 시 달력 선택) -->
       <div class="bg-white dark:bg-night-900 rounded-3xl p-3 border border-slate-200/80 dark:border-slate-800 flex items-center justify-between">
-        <button onclick="changeStatsDate(-1)" class="w-11 h-11 rounded-2xl bg-slate-100 dark:bg-night-800 flex items-center justify-center text-slate-600 dark:text-slate-300">
+        <button onclick="changeStatsDate(-1)" aria-label="이전 날" class="w-11 h-11 rounded-2xl bg-slate-100 dark:bg-night-800 flex items-center justify-center text-slate-600 dark:text-slate-300 active:scale-95">
           <i class="fa-solid fa-chevron-left"></i>
         </button>
-        <div class="text-center">
-          <div id="statsDateLabel" class="font-bold text-sm">2026-11-20</div>
-          <div id="statsDateSub" class="text-[11px] text-slate-400">오늘</div>
-        </div>
-        <button onclick="changeStatsDate(1)" class="w-11 h-11 rounded-2xl bg-slate-100 dark:bg-night-800 flex items-center justify-center text-slate-600 dark:text-slate-300">
+        <label class="relative flex flex-col items-center justify-center px-4 py-1.5 rounded-2xl hover:bg-slate-100 dark:hover:bg-night-800 cursor-pointer transition-colors">
+          <div class="flex items-center gap-1.5">
+            <i class="fa-regular fa-calendar text-xs text-indigo-500 dark:text-indigo-400"></i>
+            <span id="statsDateLabel" class="font-bold text-sm">2026-11-20</span>
+          </div>
+          <div id="statsDateSub" class="text-[11px] text-slate-400">오늘 · 눌러서 달력 선택</div>
+          <input id="statsDatePicker" type="date" onchange="onStatsDatePick(this.value)" onclick="this.showPicker && this.showPicker()" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+        </label>
+        <button id="statsNextDayBtn" onclick="changeStatsDate(1)" aria-label="다음 날" class="w-11 h-11 rounded-2xl bg-slate-100 dark:bg-night-800 flex items-center justify-center text-slate-600 dark:text-slate-300 active:scale-95">
           <i class="fa-solid fa-chevron-right"></i>
         </button>
       </div>
@@ -1766,7 +1770,20 @@
       const targetStr = state.statsDate;
       const todayStr = getLocalDateString(new Date());
       document.getElementById('statsDateLabel').textContent = targetStr;
-      document.getElementById('statsDateSub').textContent = targetStr === todayStr ? '오늘' : '선택한 날짜';
+      document.getElementById('statsDateSub').textContent = targetStr === todayStr ? '오늘 · 눌러서 달력 선택' : '선택한 날짜 · 눌러서 변경';
+      const datePickerEl = document.getElementById('statsDatePicker');
+      if (datePickerEl) {
+        datePickerEl.value = targetStr;
+        datePickerEl.max = todayStr;
+      }
+      const nextBtn = document.getElementById('statsNextDayBtn');
+      if (nextBtn) {
+        const isTodayOrLater = targetStr >= todayStr;
+        nextBtn.disabled = isTodayOrLater;
+        nextBtn.className = isTodayOrLater
+          ? 'w-11 h-11 rounded-2xl bg-slate-100 dark:bg-night-800 flex items-center justify-center text-slate-300 dark:text-slate-600 cursor-not-allowed'
+          : 'w-11 h-11 rounded-2xl bg-slate-100 dark:bg-night-800 flex items-center justify-center text-slate-600 dark:text-slate-300 active:scale-95';
+      }
 
       const timeBar = document.getElementById('dailyTimeBar');
       const dayStartMs = new Date(`${targetStr}T00:00:00`).getTime();
@@ -1883,11 +1900,19 @@
       const dayTotalMs = 24 * 3600 * 1000;
       const now = Date.now();
 
-      const baseDate = new Date(`${state.statsDate}T00:00:00`);
+      const todayDate = new Date(`${todayStr}T00:00:00`);
+      const selectedDate = new Date(`${state.statsDate}T00:00:00`);
+      // 선택한 날짜가 중앙(±3일)에 오도록 배치하되, 미래 날짜는 나오지 않도록 오늘까지만 제한
+      let endDate = new Date(selectedDate);
+      endDate.setDate(endDate.getDate() + 3);
+      if (endDate > todayDate) {
+        endDate = new Date(todayDate);
+      }
+
       const daysArr = [];
       for (let i = 6; i >= 0; i--) {
-        const d = new Date(baseDate);
-        d.setDate(baseDate.getDate() - i);
+        const d = new Date(endDate);
+        d.setDate(endDate.getDate() - i);
         daysArr.push({
           dateStr: getLocalDateString(d),
           shortLabel: `${d.getMonth() + 1}/${d.getDate()}`,
@@ -2828,9 +2853,19 @@ ${healthText}`;
     }
 
     function changeStatsDate(deltaDays) {
+      const todayStr = getLocalDateString(new Date());
       const d = new Date(`${state.statsDate}T00:00:00`);
       d.setDate(d.getDate() + deltaDays);
-      state.statsDate = getLocalDateString(d);
+      const nextStr = getLocalDateString(d);
+      state.statsDate = nextStr > todayStr ? todayStr : nextStr;
+      renderStatsTab(getActiveLogs());
+      renderTrashList();
+    }
+
+    function onStatsDatePick(pickedDateStr) {
+      if (!pickedDateStr) return;
+      const todayStr = getLocalDateString(new Date());
+      state.statsDate = pickedDateStr > todayStr ? todayStr : pickedDateStr;
       renderStatsTab(getActiveLogs());
       renderTrashList();
     }
