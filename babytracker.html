@@ -112,8 +112,8 @@
         <i class="fa-solid fa-temperature-high text-base animate-bounce"></i>
         <span id="feverAlertText" class="font-medium">오늘 발열 기록이 있습니다. 수유량과 소변 횟수를 확인하세요.</span>
       </div>
-      <button onclick="copyPediatricSummary()" class="shrink-0 bg-white/20 hover:bg-white/30 px-2.5 py-1 rounded-lg font-bold">
-        문진요약 복사
+      <button onclick="openPediatricModal()" class="shrink-0 bg-white/20 hover:bg-white/30 px-2.5 py-1 rounded-lg font-bold">
+        3일 요약 보기
       </button>
     </div>
   </div>
@@ -132,32 +132,48 @@
     <!-- ==================== TAB 1: 오늘 대시보드 ==================== -->
     <section id="tab-today" class="space-y-4">
       
-      <!-- 1. 아기 현재 상태 요약 카드 -->
-      <div class="grid grid-cols-2 gap-3">
-        <!-- 마지막 수유 경과 카드 -->
-        <div class="bg-white dark:bg-night-900 rounded-3xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm relative overflow-hidden">
-          <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 mb-1">
-            <span class="font-medium flex items-center gap-1.5"><i class="fa-solid fa-bottle-droplet text-sky-400"></i> 마지막 수유</span>
-            <span id="lastFeedAuthor" class="text-[11px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-night-800">-</span>
+      <!-- 1. 아기 현재 상태 요약 카드 (수유 · 깨시/수면 + 하단 슬림 기저귀 바) -->
+      <div class="space-y-2.5">
+        <div class="grid grid-cols-2 gap-3">
+          <!-- 마지막 수유 경과 카드 -->
+          <div id="lastFeedCard" class="bg-white dark:bg-night-900 rounded-3xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm relative overflow-hidden transition-colors">
+            <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 mb-1">
+              <span class="font-medium flex items-center gap-1.5"><i class="fa-solid fa-bottle-droplet text-sky-400"></i> 마지막 수유</span>
+              <span id="lastFeedAuthor" class="text-[11px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-night-800">-</span>
+            </div>
+            <div id="lastFeedElapsed" class="text-xl font-bold tracking-tight text-sky-500 dark:text-sky-400 my-0.5">기록 없음</div>
+            <div id="lastFeedDetail" class="text-xs text-slate-500 dark:text-slate-400 truncate">첫 수유를 기록해보세요</div>
+            <div id="nextFeedHint" class="mt-2 pt-2 border-t border-slate-100 dark:border-slate-800/80 text-[11px] text-slate-400">
+              예상 다음 수유: -
+            </div>
           </div>
-          <div id="lastFeedElapsed" class="text-xl font-bold tracking-tight text-sky-500 dark:text-sky-400 my-0.5">기록 없음</div>
-          <div id="lastFeedDetail" class="text-xs text-slate-500 dark:text-slate-400 truncate">첫 수유를 기록해보세요</div>
-          <div id="nextFeedHint" class="mt-2 pt-2 border-t border-slate-100 dark:border-slate-800/80 text-[11px] text-slate-400">
-            예상 다음 수유: -
+
+          <!-- 현재 수면 / 깨어있는 시간 카드 -->
+          <div id="sleepStatusCard" class="bg-white dark:bg-night-900 rounded-3xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm relative overflow-hidden transition-colors">
+            <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 mb-1">
+              <span id="sleepStatusTitle" class="font-medium flex items-center gap-1.5"><i class="fa-solid fa-moon text-indigo-400"></i> 깨어있는 중</span>
+              <span id="sleepAuthorBadge" class="text-[11px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-night-800">-</span>
+            </div>
+            <div id="sleepTimerDisplay" class="text-xl font-bold tracking-tight text-indigo-500 dark:text-indigo-400 my-0.5">0시간 0분</div>
+            <div id="lastSleepDetail" class="text-xs text-slate-500 dark:text-slate-400 truncate">오늘 수면 기록 대기중</div>
+            <div class="mt-2 pt-2 border-t border-slate-100 dark:border-slate-800/80 text-[11px] text-slate-400 flex justify-between">
+              <span>오늘 총 수면</span>
+              <span id="todayTotalSleepMini" class="font-semibold text-slate-600 dark:text-slate-300">0시간 0분</span>
+            </div>
           </div>
         </div>
 
-        <!-- 현재 수면 / 깨어있는 시간 카드 -->
-        <div id="sleepStatusCard" class="bg-white dark:bg-night-900 rounded-3xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm relative overflow-hidden">
-          <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 mb-1">
-            <span id="sleepStatusTitle" class="font-medium flex items-center gap-1.5"><i class="fa-solid fa-moon text-indigo-400"></i> 깨어있는 중</span>
-            <span id="sleepAuthorBadge" class="text-[11px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-night-800">-</span>
+        <!-- 마지막 기저귀 경과 슬림 바 -->
+        <div id="lastDiaperCard" class="bg-white dark:bg-night-900 rounded-2xl px-4 py-2.5 border border-slate-200/80 dark:border-slate-800 shadow-sm flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="text-xs font-medium text-slate-500 dark:text-slate-400 flex items-center gap-1.5 shrink-0">
+              <i class="fa-solid fa-droplet text-amber-400"></i> 마지막 기저귀
+            </span>
+            <span id="lastDiaperElapsed" class="text-sm font-bold tracking-tight text-amber-500 dark:text-amber-400 truncate">기록 없음</span>
           </div>
-          <div id="sleepTimerDisplay" class="text-xl font-bold tracking-tight text-indigo-500 dark:text-indigo-400 my-0.5">0시간 0분</div>
-          <div id="lastSleepDetail" class="text-xs text-slate-500 dark:text-slate-400 truncate">오늘 수면 기록 대기중</div>
-          <div class="mt-2 pt-2 border-t border-slate-100 dark:border-slate-800/80 text-[11px] text-slate-400 flex justify-between">
-            <span>오늘 총 수면</span>
-            <span id="todayTotalSleepMini" class="font-semibold text-slate-600 dark:text-slate-300">0시간 0분</span>
+          <div class="flex items-center gap-2 shrink-0">
+            <span id="lastDiaperDetail" class="text-xs text-slate-500 dark:text-slate-400">-</span>
+            <span id="lastDiaperAuthor" class="text-[11px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-night-800 text-slate-500 dark:text-slate-400">-</span>
           </div>
         </div>
       </div>
@@ -257,6 +273,12 @@
             <span class="text-xs font-bold">키 · 몸무게</span>
           </button>
         </div>
+
+        <!-- 소아과용 최근 3일 요약 카드 빠른 진입 -->
+        <button onclick="openPediatricModal()" class="w-full py-2.5 px-4 rounded-2xl bg-slate-100 dark:bg-night-800 hover:bg-rose-500/10 border border-slate-200/80 dark:border-slate-700/80 text-slate-600 dark:text-slate-300 text-xs font-bold flex items-center justify-between transition-all active:scale-[0.98]">
+          <span class="flex items-center gap-2"><i class="fa-solid fa-stethoscope text-rose-400"></i> 소아과 진료용 최근 3일 요약 카드</span>
+          <i class="fa-solid fa-chevron-right text-[10px] text-slate-400"></i>
+        </button>
       </div>
 
       <!-- 4. 오늘의 최근 기록 피드 (항목 터치 시 수정 가능) -->
@@ -307,6 +329,47 @@
         </div>
         <div id="selectedDaySummaryText" class="text-xs text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-night-800/60 p-2.5 rounded-xl">
           선택한 날짜의 수유·수면 요약이 표시됩니다.
+        </div>
+      </div>
+
+      <!-- 24시간 주간 패턴 타임바 (최근 7일 × 00~24시) -->
+      <div class="bg-white dark:bg-night-900 rounded-3xl p-4 border border-slate-200/80 dark:border-slate-800 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold">최근 7일 24시간 패턴</h3>
+            <p class="text-[11px] text-slate-400">날짜 열을 누르면 해당 일자로 이동해요</p>
+          </div>
+          <div class="flex items-center gap-2 text-[10px] shrink-0">
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-indigo-500/80"></span>수면</span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-sky-400"></span>수유</span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-400"></span>기저귀</span>
+          </div>
+        </div>
+
+        <!-- X축 날짜 헤더 -->
+        <div class="flex items-end">
+          <div class="w-7 shrink-0 text-[9px] text-slate-400 text-right pr-1.5">시각</div>
+          <div id="weeklyPatternHeader" class="flex-1 grid grid-cols-7 gap-1 text-center"></div>
+        </div>
+
+        <!-- Y축(00~24시) + 7일 세로 타임바 본문 -->
+        <div class="flex">
+          <div class="w-7 shrink-0 relative h-64 text-[9px] text-slate-400 font-medium pr-1.5 text-right select-none">
+            <span class="absolute right-1.5 -top-1.5">00</span>
+            <span class="absolute right-1.5 top-1/4 -translate-y-1/2">06</span>
+            <span class="absolute right-1.5 top-1/2 -translate-y-1/2">12</span>
+            <span class="absolute right-1.5 top-3/4 -translate-y-1/2">18</span>
+            <span class="absolute right-1.5 -bottom-1.5">24</span>
+          </div>
+          <div class="flex-1 relative h-64">
+            <!-- 6시간 단위 가로 점선 가이드 -->
+            <div class="pointer-events-none absolute inset-0 z-10">
+              <div class="absolute inset-x-0 top-1/4 border-t border-dashed border-slate-300/60 dark:border-slate-700/70"></div>
+              <div class="absolute inset-x-0 top-1/2 border-t border-dashed border-slate-300/60 dark:border-slate-700/70"></div>
+              <div class="absolute inset-x-0 top-3/4 border-t border-dashed border-slate-300/60 dark:border-slate-700/70"></div>
+            </div>
+            <div id="weeklyPatternGrid" class="grid grid-cols-7 gap-1 h-full"></div>
+          </div>
         </div>
       </div>
 
@@ -364,6 +427,22 @@
             <div id="latestGrowthDate" class="text-[10px] text-slate-400">-</div>
           </div>
         </div>
+
+        <!-- WHO / 질병관리청 표준 성장곡선 백분위 차트 -->
+        <div class="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-bold text-slate-700 dark:text-slate-200">표준 성장곡선 (WHO · 질병관리청)</div>
+              <div id="growthPercentileBadge" class="text-[11px] text-violet-500 dark:text-violet-400 font-semibold mt-0.5">생년월일 설정 시 백분위 표시</div>
+            </div>
+            <div class="flex items-center gap-1 bg-slate-100 dark:bg-night-800 p-0.5 rounded-xl shrink-0">
+              <button type="button" id="gMetricWeightBtn" onclick="switchGrowthChartMetric('weight')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-violet-500 text-white">몸무게</button>
+              <button type="button" id="gMetricHeightBtn" onclick="switchGrowthChartMetric('height')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-500 dark:text-slate-400">키</button>
+            </div>
+          </div>
+          <div id="growthCurveChart" class="w-full bg-slate-50 dark:bg-night-800/60 rounded-2xl p-2 border border-slate-200/60 dark:border-slate-700/60"></div>
+        </div>
+
         <div id="growthHistoryList" class="space-y-1.5 pt-1"></div>
       </div>
 
@@ -395,13 +474,20 @@
             <input id="settingBabyBirth" type="date" class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-night-800 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
           </div>
         </div>
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-3 gap-2.5">
           <div>
-            <label class="block text-xs text-slate-400 mb-1">목표 수유 텀 (시간)</label>
+            <label class="block text-xs text-slate-400 mb-1">성별 (성장곡선)</label>
+            <select id="settingBabyGender" class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-night-800 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="boy">남아</option>
+              <option value="girl">여아</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">목표 수유 텀(h)</label>
             <input id="settingFeedInterval" type="number" step="0.5" min="1" max="8" value="3" class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-night-800 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
           </div>
           <div>
-            <label class="block text-xs text-slate-400 mb-1">기본 분유 1회량 (ml)</label>
+            <label class="block text-xs text-slate-400 mb-1">기본 분유량(ml)</label>
             <input id="settingDefaultMl" type="number" step="10" min="10" max="400" value="120" class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-night-800 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
           </div>
         </div>
@@ -438,24 +524,32 @@
           <span class="text-[11px] text-slate-400">진료 전 원클릭 복사</span>
         </div>
         <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-          아기 월령, 최근 24시간 총 수유량, 기저귀(소변/대변 및 상태) 횟수, 최근 체온 및 해열제/투약 내역을 의사 선생님께 바로 보여드리기 좋은 형태로 정리합니다.
+          아기 월령, 최근 3일(72시간) 수유량·배변 횟수·체온 그래프 및 해열제 투약 내역을 진료실에서 의사 선생님께 10초 만에 보여드릴 수 있습니다.
         </p>
-        <button onclick="copyPediatricSummary()" class="btn-thumb w-full rounded-2xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-600 dark:text-rose-400 font-bold text-sm flex items-center justify-center gap-2">
-          <i class="fa-regular fa-copy"></i> 오늘 상태 요약 텍스트 복사하기
-        </button>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="openPediatricModal()" class="btn-thumb w-full rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-bold text-xs flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-notes-medical"></i> 최근 3일 요약 카드
+          </button>
+          <button onclick="copyPediatricSummary()" class="btn-thumb w-full rounded-2xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-600 dark:text-rose-400 font-bold text-xs flex items-center justify-center gap-1.5">
+            <i class="fa-regular fa-copy"></i> 텍스트 복사
+          </button>
+        </div>
       </div>
 
       <!-- 데이터 백업 및 DB 연결 정보 -->
       <div class="bg-white dark:bg-night-900 rounded-3xl p-4 border border-slate-200/80 dark:border-slate-800 space-y-3">
         <h3 class="text-sm font-bold">데이터 백업 및 서버 상태</h3>
         <div class="grid grid-cols-2 gap-2">
-          <button onclick="exportToCSV()" class="btn-thumb w-full rounded-2xl bg-slate-100 dark:bg-night-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold text-xs flex items-center justify-center gap-1.5">
-            <i class="fa-solid fa-file-csv text-emerald-500 text-sm"></i> CSV 전체 백업
+          <button onclick="exportToJSON()" class="btn-thumb w-full rounded-2xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/30 text-indigo-600 dark:text-indigo-300 font-bold text-xs flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-file-code text-indigo-400 text-sm"></i> JSON 백업
           </button>
-          <button onclick="printDailyReport()" class="btn-thumb w-full rounded-2xl bg-slate-100 dark:bg-night-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold text-xs flex items-center justify-center gap-1.5">
-            <i class="fa-solid fa-print text-indigo-400 text-sm"></i> 일지 PDF 인쇄
+          <button onclick="exportToCSV()" class="btn-thumb w-full rounded-2xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-600 dark:text-emerald-300 font-bold text-xs flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-file-csv text-emerald-500 text-sm"></i> CSV 다운로드
           </button>
         </div>
+        <button onclick="printDailyReport()" class="w-full py-2.5 rounded-2xl bg-slate-100 dark:bg-night-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold text-xs flex items-center justify-center gap-1.5 text-slate-600 dark:text-slate-300">
+          <i class="fa-solid fa-print text-indigo-400 text-sm"></i> 일지 PDF 인쇄
+        </button>
         <div class="p-3 rounded-2xl bg-slate-50 dark:bg-night-800/60 text-[11px] text-slate-500 dark:text-slate-400 space-y-1">
           <div><b>연동 서버:</b> babytracker-bab4c-default-rtdb.firebaseio.com</div>
           <div><b>데이터 경로:</b> /babyTracker/v1</div>
@@ -498,6 +592,17 @@
         <button onclick="closeModal('feedModal')" class="w-10 h-10 rounded-full bg-slate-100 dark:bg-night-800 flex items-center justify-center text-slate-400">
           <i class="fa-solid fa-xmark"></i>
         </button>
+      </div>
+
+      <!-- 최근 3일 자주 먹인 분유 원터치 프리셋 (터치 시 즉시 저장) -->
+      <div id="formulaPresetSection" class="space-y-1.5">
+        <div class="flex items-center justify-between text-[11px]">
+          <span class="font-bold text-sky-600 dark:text-sky-400 flex items-center gap-1">
+            <i class="fa-solid fa-bolt"></i> 최근 3일 자주 먹인 분유
+          </span>
+          <span class="text-slate-400">터치 즉시 저장</span>
+        </div>
+        <div id="formulaPresetChips" class="grid grid-cols-3 gap-2"></div>
       </div>
 
       <!-- 수유 종류 선택 -->
@@ -582,22 +687,29 @@
         </button>
       </div>
 
-      <p class="text-xs text-slate-400">잠든 시각이 기상 시각보다 늦으면 자동으로 <b>어제 밤잠(자정 넘김)</b>으로 계산됩니다.</p>
-
-      <div class="grid grid-cols-2 gap-3">
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">잠든 시각</label>
-          <input id="manualSleepStart" type="time" class="w-full px-3 py-3 rounded-2xl bg-slate-100 dark:bg-night-800 text-base font-bold">
-        </div>
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">일어난 시각</label>
-          <input id="manualSleepEnd" type="time" class="w-full px-3 py-3 rounded-2xl bg-slate-100 dark:bg-night-800 text-base font-bold">
+      <!-- 빠른 날짜 선택 (기상일 기준) -->
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-xs text-slate-400">날짜 빠른 이동</span>
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="shiftManualSleepDate(-2)" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-night-800 text-xs font-medium hover:bg-indigo-500/20">그저께</button>
+          <button type="button" onclick="shiftManualSleepDate(-1)" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-night-800 text-xs font-medium hover:bg-indigo-500/20">어제</button>
+          <button type="button" onclick="shiftManualSleepDate(0)" class="px-2.5 py-1.5 rounded-xl bg-indigo-500/15 text-indigo-500 dark:text-indigo-400 text-xs font-bold">오늘</button>
         </div>
       </div>
 
-      <div class="grid grid-cols-2 gap-2">
-        <button type="button" onclick="selectSleepKind('nap')" id="skind-nap" class="py-3 rounded-2xl font-bold text-sm bg-indigo-500 text-white">낮잠</button>
-        <button type="button" onclick="selectSleepKind('night')" id="skind-night" class="py-3 rounded-2xl font-bold text-sm bg-slate-100 dark:bg-night-800 text-slate-500">밤잠</button>
+      <div class="space-y-2.5">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">잠든 날짜 · 시각</label>
+          <input id="manualSleepStart" type="datetime-local" onchange="updateManualSleepPreview()" class="w-full px-3.5 py-3 rounded-2xl bg-slate-100 dark:bg-night-800 text-sm font-bold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">일어난 날짜 · 시각</label>
+          <input id="manualSleepEnd" type="datetime-local" onchange="updateManualSleepPreview()" class="w-full px-3.5 py-3 rounded-2xl bg-slate-100 dark:bg-night-800 text-sm font-bold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+      </div>
+
+      <div id="manualSleepPreview" class="text-xs text-indigo-500 dark:text-indigo-400 font-bold bg-indigo-500/10 px-3.5 py-2 rounded-xl text-center">
+        총 수면 시간: 1시간 0분
       </div>
 
       <button type="button" onclick="submitManualSleep()" class="btn-thumb w-full rounded-2xl bg-indigo-500 hover:bg-indigo-600 text-white font-bold text-base">
@@ -756,6 +868,47 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL 6: 소아과용 최근 3일 요약 카드 ==================== -->
+  <div id="pediatricModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-xs flex items-end sm:items-center justify-center">
+    <div class="bg-white dark:bg-night-900 w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl p-5 space-y-4 border-t sm:border border-slate-200 dark:border-slate-800">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-lg flex items-center gap-2">
+            <i class="fa-solid fa-stethoscope text-rose-500"></i> 소아과 진료용 3일 요약
+          </h3>
+          <p id="pediatricBabyMeta" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">아기 정보 로딩중...</p>
+        </div>
+        <button onclick="closeModal('pediatricModal')" class="w-10 h-10 rounded-full bg-slate-100 dark:bg-night-800 flex items-center justify-center text-slate-400">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- 최근 72시간 체온 추이 미니 그래프 (37.5°C / 38.0°C 기준선) -->
+      <div class="bg-slate-50 dark:bg-night-800/70 rounded-2xl p-3.5 border border-slate-200/70 dark:border-slate-700/70 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+            <i class="fa-solid fa-temperature-half text-rose-500"></i> 최근 72시간 체온 추이
+          </span>
+          <span id="pediatricMaxTempBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-200 dark:bg-night-900 text-slate-500">기록 없음</span>
+        </div>
+        <div id="pediatricTempChart" class="w-full"></div>
+        <div id="pediatricMedSummary" class="text-[11px] text-slate-500 dark:text-slate-400"></div>
+      </div>
+
+      <!-- 일별 3일 요약 카드 (오늘 / 어제 / 그저께) -->
+      <div id="pediatricDaysContainer" class="space-y-2.5"></div>
+
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button type="button" onclick="copyPediatricSummary()" class="btn-thumb rounded-2xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-600 dark:text-rose-400 font-bold text-xs flex items-center justify-center gap-1.5">
+          <i class="fa-regular fa-copy"></i> 문진 텍스트 복사
+        </button>
+        <button type="button" onclick="closeModal('pediatricModal')" class="btn-thumb rounded-2xl bg-slate-100 dark:bg-night-800 text-slate-700 dark:text-slate-200 font-bold text-sm">
+          닫기
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- 하단 플로팅 토스트 메시지 (alert 대체 + 실행 취소 및 대변 태그 선택 지원) -->
   <div id="toastContainer" class="fixed bottom-20 inset-x-4 z-50 max-w-lg mx-auto pointer-events-none flex flex-col gap-2"></div>
 
@@ -781,10 +934,12 @@
       settings: {
         babyName: '우리 아기',
         babyBirth: '',
+        babyGender: 'boy',
         feedIntervalHours: 3,
         defaultMl: 120
       },
       statsDate: getLocalDateString(new Date()),
+      growthChartMetric: 'weight',
       modalFeed: {
         type: 'formula',
         ml: 120,
@@ -893,6 +1048,23 @@
       return `${h}h ${m}m`;
     }
 
+    function formatDurationHHMM(ms) {
+      if (!ms || ms < 0) return '00:00';
+      const totalMin = Math.floor(ms / 60000);
+      const h = Math.floor(totalMin / 60);
+      const m = totalMin % 60;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    }
+
+    function formatDurationHHMMSS(ms) {
+      if (!ms || ms < 0) return '00:00:00';
+      const totalSec = Math.floor(ms / 1000);
+      const h = Math.floor(totalSec / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = totalSec % 60;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
     function getSleepOverlapMsForDate(startTime, endTime, targetDateStr) {
       const dayStart = new Date(`${targetDateStr}T00:00:00`).getTime();
       const dayEnd = dayStart + 24 * 60 * 60 * 1000;
@@ -984,13 +1156,81 @@
       });
     }
 
+    // 최근 3일 분유 상위 3개 추출
+    function getTopFormulaPresets(allLogs) {
+      const threeDaysAgo = Date.now() - 3 * 24 * 3600000;
+      const freqMap = new Map();
+      allLogs.forEach(l => {
+        if (l.category === 'feed' && (l.feedType || 'formula') === 'formula' && l.ml > 0 && l.timestamp >= threeDaysAgo) {
+          const prev = freqMap.get(l.ml) || { count: 0, lastTs: 0 };
+          freqMap.set(l.ml, {
+            count: prev.count + 1,
+            lastTs: Math.max(prev.lastTs, l.timestamp)
+          });
+        }
+      });
+
+      const ranked = Array.from(freqMap.entries())
+        .map(([ml, info]) => ({ ml, count: info.count, lastTs: info.lastTs }))
+        .sort((a, b) => (b.count - a.count) || (b.lastTs - a.lastTs))
+        .slice(0, 3);
+
+      const baseMl = state.settings.defaultMl || 120;
+      const fallbacks = [baseMl, Math.max(20, baseMl - 20), Math.min(400, baseMl + 20), 120, 140, 160];
+      for (const fb of fallbacks) {
+        if (ranked.length >= 3) break;
+        if (!ranked.some(item => item.ml === fb)) {
+          ranked.push({ ml: fb, count: 0, lastTs: 0 });
+        }
+      }
+      return ranked;
+    }
+
+    function renderFormulaPresetChips() {
+      const container = document.getElementById('formulaPresetChips');
+      if (!container) return;
+      const presets = getTopFormulaPresets(getActiveLogs());
+      container.innerHTML = presets.map(p => `
+        <button type="button" onclick="quickSubmitFormulaPreset(${p.ml})" class="min-h-[48px] px-2 py-2 rounded-2xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/35 text-sky-600 dark:text-sky-300 flex flex-col items-center justify-center transition-all active:scale-95">
+          <span class="text-sm font-extrabold leading-tight">${p.ml}ml</span>
+          <span class="text-[10px] text-sky-600/75 dark:text-sky-400/80 font-medium">${p.count > 0 ? `최근 ${p.count}회` : '추천'}</span>
+        </button>
+      `).join('');
+    }
+
+    function quickSubmitFormulaPreset(ml) {
+      if (!logsRef) return;
+      const newLog = {
+        category: 'feed',
+        feedType: 'formula',
+        ml: ml,
+        leftMin: 0,
+        rightMin: 0,
+        memo: '',
+        timestamp: Date.now(),
+        author: state.role,
+        updatedAt: Date.now()
+      };
+      const ref = logsRef.push();
+      ref.set(newLog).then(() => {
+        closeModal('feedModal');
+        showToast(`⚡ 분유 ${ml}ml 원터치 저장 완료`, ref.key);
+      });
+    }
+
+    // 잠든 시각 기준 낮잠/밤잠 자동 분류 (19:00~05:59 밤잠, 그 외 낮잠)
+    function getAutoSleepKind(startTimeMs) {
+      const hour = new Date(startTimeMs).getHours();
+      return (hour >= 19 || hour < 6) ? 'night' : 'nap';
+    }
+
     function toggleSleepTimer() {
       if (!activeSleepRef || !logsRef) return;
       if (!state.activeSleep) {
-        const hour = new Date().getHours();
-        const autoKind = (hour >= 19 || hour < 6) ? 'night' : 'nap';
+        const startTs = Date.now();
+        const autoKind = getAutoSleepKind(startTs);
         activeSleepRef.set({
-          startTime: Date.now(),
+          startTime: startTs,
           kind: autoKind,
           author: state.role
         }).then(() => {
@@ -1026,32 +1266,32 @@
       const startVal = document.getElementById('manualSleepStart').value;
       const endVal = document.getElementById('manualSleepEnd').value;
       if (!startVal || !endVal) {
-        showToast('잠든 시각과 일어난 시각을 모두 선택해주세요.');
+        showToast('잠든 날짜·시각과 일어난 날짜·시각을 모두 선택해주세요.');
         return;
       }
 
-      const todayStr = getLocalDateString(new Date());
-      let startDate = new Date(`${todayStr}T${startVal}:00`);
-      let endDate = new Date(`${todayStr}T${endVal}:00`);
-
-      if (startDate.getTime() >= endDate.getTime()) {
-        startDate.setDate(startDate.getDate() - 1);
+      const startMs = new Date(startVal).getTime();
+      const endMs = new Date(endVal).getTime();
+      if (isNaN(startMs) || isNaN(endMs) || endMs <= startMs) {
+        showToast('일어난 시각은 잠든 시각보다 나중이어야 합니다.');
+        return;
       }
 
-      const durationMs = endDate.getTime() - startDate.getTime();
+      const durationMs = endMs - startMs;
+      const autoKind = getAutoSleepKind(startMs);
       const ref = logsRef.push();
       ref.set({
         category: 'sleep',
-        sleepKind: state.modalSleep.kind,
-        startTime: startDate.getTime(),
-        endTime: endDate.getTime(),
-        timestamp: endDate.getTime(),
+        sleepKind: autoKind,
+        startTime: startMs,
+        endTime: endMs,
+        timestamp: endMs,
         durationMs: durationMs,
         author: state.role,
         updatedAt: Date.now()
       }).then(() => {
         closeModal('sleepManualModal');
-        showToast(`수면 ${formatDuration(durationMs)} 기록 완료`, ref.key);
+        showToast(`${autoKind === 'night' ? '밤잠' : '낮잠'} ${formatDuration(durationMs)} 기록 완료`, ref.key);
       });
     }
 
@@ -1191,12 +1431,14 @@
       if (!settingsRef) return;
       const babyName = document.getElementById('settingBabyName').value.trim() || '우리 아기';
       const babyBirth = document.getElementById('settingBabyBirth').value;
+      const babyGender = document.getElementById('settingBabyGender').value || 'boy';
       const feedIntervalHours = parseFloat(document.getElementById('settingFeedInterval').value) || 3;
       const defaultMl = parseInt(document.getElementById('settingDefaultMl').value, 10) || 120;
 
       settingsRef.set({
         babyName,
         babyBirth,
+        babyGender,
         feedIntervalHours,
         defaultMl
       }).then(() => {
@@ -1235,61 +1477,39 @@
       }
 
       if (lastFeed) {
-        const elapsed = now - lastFeed.timestamp;
-        document.getElementById('lastFeedElapsed').textContent = `${formatDuration(elapsed)} 전`;
         document.getElementById('lastFeedAuthor').textContent = lastFeed.author || '-';
         const typeNames = { formula: '분유', pumped: '유축', solid: '이유식' };
         const typeStr = lastFeed.feedType === 'breast' 
           ? `직수 ${lastFeed.leftMin + lastFeed.rightMin}분` 
           : `${typeNames[lastFeed.feedType] || '분유'} ${lastFeed.ml}${lastFeed.feedType === 'solid' ? 'g' : 'ml'}`;
         document.getElementById('lastFeedDetail').textContent = `${formatTimeHM(lastFeed.timestamp)} · ${typeStr}`;
-
-        const nextTime = lastFeed.timestamp + (state.settings.feedIntervalHours * 3600000);
-        const remainMs = nextTime - now;
-        const nextHintEl = document.getElementById('nextFeedHint');
-        if (remainMs > 0) {
-          nextHintEl.textContent = `다음 수유까지 ${formatDuration(remainMs)} (${formatTimeHM(nextTime)})`;
-          nextHintEl.className = 'mt-2 pt-2 border-t border-slate-100 dark:border-slate-800/80 text-[11px] text-sky-500 font-medium';
-        } else {
-          nextHintEl.textContent = `수유 예정 시각이 ${formatDuration(Math.abs(remainMs))} 지났어요`;
-          nextHintEl.className = 'mt-2 pt-2 border-t border-slate-100 dark:border-slate-800/80 text-[11px] text-amber-500 font-bold';
-        }
       } else {
-        document.getElementById('lastFeedElapsed').textContent = '기록 없음';
+        document.getElementById('lastFeedAuthor').textContent = '-';
         document.getElementById('lastFeedDetail').textContent = '첫 수유를 기록해보세요';
-        document.getElementById('nextFeedHint').textContent = '예상 다음 수유: -';
       }
 
       const mainSleepBtn = document.getElementById('mainSleepToggleBtn');
       const mainSleepBtnText = document.getElementById('mainSleepBtnText');
       const mainSleepSubBadge = document.getElementById('mainSleepSubBadge');
       const sleepStatusTitle = document.getElementById('sleepStatusTitle');
-      const sleepTimerDisplay = document.getElementById('sleepTimerDisplay');
       const lastSleepDetail = document.getElementById('lastSleepDetail');
       const sleepAuthorBadge = document.getElementById('sleepAuthorBadge');
 
       if (state.activeSleep) {
-        const sleepingMs = now - state.activeSleep.startTime;
         sleepStatusTitle.innerHTML = `<i class="fa-solid fa-bed text-emerald-400 animate-pulse"></i> ${state.activeSleep.kind === 'night' ? '밤잠 자는 중' : '낮잠 자는 중'}`;
-        sleepTimerDisplay.textContent = formatDuration(sleepingMs);
-        sleepTimerDisplay.className = 'text-xl font-bold tracking-tight text-emerald-400 my-0.5';
         lastSleepDetail.textContent = `${formatTimeHM(state.activeSleep.startTime)}부터 수면 시작`;
         sleepAuthorBadge.textContent = state.activeSleep.author || '-';
 
         mainSleepBtn.className = 'btn-thumb flex-1 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white p-3 flex flex-col justify-between items-start shadow-lg shadow-emerald-500/25';
-        mainSleepBtnText.textContent = '일어남 (수면 종료)';
+        mainSleepBtnText.textContent = '기상 (수면 종료)';
         mainSleepSubBadge.textContent = '진행중';
       } else {
         const lastSleep = allLogs.find(l => l.category === 'sleep');
         sleepStatusTitle.innerHTML = `<i class="fa-solid fa-sun text-amber-400"></i> 깨어있는 중`;
-        sleepTimerDisplay.className = 'text-xl font-bold tracking-tight text-indigo-500 dark:text-indigo-400 my-0.5';
         if (lastSleep) {
-          const awakeMs = now - lastSleep.endTime;
-          sleepTimerDisplay.textContent = formatDuration(awakeMs);
           lastSleepDetail.textContent = `직전 수면 ${formatDuration(lastSleep.durationMs)} (${formatTimeHM(lastSleep.endTime)} 기상)`;
           sleepAuthorBadge.textContent = lastSleep.author || '-';
         } else {
-          sleepTimerDisplay.textContent = '대기중';
           lastSleepDetail.textContent = '잠들기 버튼을 눌러 시작';
           sleepAuthorBadge.textContent = '-';
         }
@@ -1298,6 +1518,8 @@
         mainSleepBtnText.textContent = '잠들기 시작';
         mainSleepSubBadge.textContent = '타이머';
       }
+
+      updateLiveTimers(allLogs);
 
       const todayLogs = allLogs.filter(l => getLocalDateString(new Date(l.timestamp)) === todayStr);
       let todayMl = 0;
@@ -1365,6 +1587,97 @@
       renderTodayFeedList(todayLogs);
       renderStatsTab(allLogs);
       renderTrashList();
+      renderFormulaPresetChips();
+    }
+
+    // 1초 단위 경량 실시간 타이머 갱신 (수유·수면/깨시·기저귀 상태 카드 + 수유텀 85%/100% 알림 시각화)
+    function updateLiveTimers(cachedLogs = null) {
+      const now = Date.now();
+      const allLogs = cachedLogs || getActiveLogs();
+
+      // 1) 마지막 수유 경과 + 수유텀 알림 시각화 (85% 노랑, 100% 초과 빨강)
+      const lastFeed = allLogs.find(l => l.category === 'feed');
+      const lastFeedCard = document.getElementById('lastFeedCard');
+      const lastFeedElapsed = document.getElementById('lastFeedElapsed');
+      const nextHintEl = document.getElementById('nextFeedHint');
+
+      if (lastFeed) {
+        const elapsed = Math.max(0, now - lastFeed.timestamp);
+        const targetIntervalMs = (state.settings.feedIntervalHours || 3) * 3600000;
+        const ratio = targetIntervalMs > 0 ? (elapsed / targetIntervalMs) : 0;
+
+        lastFeedElapsed.textContent = `${formatDuration(elapsed)} 전`;
+
+        if (ratio >= 1.0) {
+          lastFeedCard.className = 'bg-rose-50/70 dark:bg-rose-950/30 rounded-3xl p-4 border-2 border-rose-500/70 shadow-sm relative overflow-hidden transition-colors';
+          lastFeedElapsed.className = 'text-xl font-bold tracking-tight text-rose-600 dark:text-rose-400 my-0.5';
+        } else if (ratio >= 0.85) {
+          lastFeedCard.className = 'bg-amber-50/70 dark:bg-amber-950/25 rounded-3xl p-4 border-2 border-amber-500/70 shadow-sm relative overflow-hidden transition-colors';
+          lastFeedElapsed.className = 'text-xl font-bold tracking-tight text-amber-600 dark:text-amber-400 my-0.5';
+        } else {
+          lastFeedCard.className = 'bg-white dark:bg-night-900 rounded-3xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm relative overflow-hidden transition-colors';
+          lastFeedElapsed.className = 'text-xl font-bold tracking-tight text-sky-500 dark:text-sky-400 my-0.5';
+        }
+
+        const nextTime = lastFeed.timestamp + targetIntervalMs;
+        const remainMs = nextTime - now;
+        if (remainMs > 0) {
+          nextHintEl.textContent = `다음 수유까지 ${formatDuration(remainMs)} (${formatTimeHM(nextTime)})`;
+          nextHintEl.className = ratio >= 0.85
+            ? 'mt-2 pt-2 border-t border-amber-200/70 dark:border-amber-800/60 text-[11px] text-amber-600 dark:text-amber-400 font-bold'
+            : 'mt-2 pt-2 border-t border-slate-100 dark:border-slate-800/80 text-[11px] text-sky-500 font-medium';
+        } else {
+          nextHintEl.textContent = `수유 예정 시각이 ${formatDuration(Math.abs(remainMs))} 지났어요`;
+          nextHintEl.className = 'mt-2 pt-2 border-t border-rose-200/70 dark:border-rose-800/60 text-[11px] text-rose-600 dark:text-rose-400 font-bold';
+        }
+      } else {
+        lastFeedCard.className = 'bg-white dark:bg-night-900 rounded-3xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm relative overflow-hidden transition-colors';
+        lastFeedElapsed.textContent = '기록 없음';
+        lastFeedElapsed.className = 'text-xl font-bold tracking-tight text-sky-500 dark:text-sky-400 my-0.5';
+        nextHintEl.textContent = '예상 다음 수유: -';
+      }
+
+      // 2) 깨시 / 현재 수면 스톱워치
+      const sleepTimerDisplay = document.getElementById('sleepTimerDisplay');
+      const sleepStatusCard = document.getElementById('sleepStatusCard');
+
+      if (state.activeSleep) {
+        const sleepingMs = Math.max(0, now - state.activeSleep.startTime);
+        sleepStatusCard.className = 'bg-emerald-50/50 dark:bg-emerald-950/20 rounded-3xl p-4 border-2 border-emerald-500/50 shadow-sm relative overflow-hidden transition-colors';
+        sleepTimerDisplay.textContent = formatDurationHHMMSS(sleepingMs);
+        sleepTimerDisplay.className = 'text-xl font-bold tracking-tight text-emerald-500 dark:text-emerald-400 my-0.5 tabular-nums';
+      } else {
+        const lastSleep = allLogs.find(l => l.category === 'sleep');
+        sleepStatusCard.className = 'bg-white dark:bg-night-900 rounded-3xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm relative overflow-hidden transition-colors';
+        sleepTimerDisplay.className = 'text-xl font-bold tracking-tight text-indigo-500 dark:text-indigo-400 my-0.5';
+
+        if (lastSleep) {
+          const awakeMs = Math.max(0, now - lastSleep.endTime);
+          sleepTimerDisplay.textContent = formatDuration(awakeMs);
+        } else {
+          sleepTimerDisplay.textContent = '대기중';
+        }
+      }
+
+      // 3) 마지막 기저귀 경과 슬림 바
+      const lastDiaper = allLogs.find(l => l.category === 'diaper');
+      const lastDiaperElapsed = document.getElementById('lastDiaperElapsed');
+      const lastDiaperDetail = document.getElementById('lastDiaperDetail');
+      const lastDiaperAuthor = document.getElementById('lastDiaperAuthor');
+      if (lastDiaper) {
+        const diaperElapsed = Math.max(0, now - lastDiaper.timestamp);
+        const dMap = { pee: '소변', poo: '대변', both: '소+대변' };
+        const statusTxt = lastDiaper.stoolStatus ? `(${lastDiaper.stoolStatus})` : '';
+        lastDiaperElapsed.textContent = `${formatDuration(diaperElapsed)} 전`;
+        lastDiaperElapsed.className = 'text-sm font-bold tracking-tight text-amber-500 dark:text-amber-400 truncate';
+        lastDiaperDetail.textContent = `${formatTimeHM(lastDiaper.timestamp)} · ${dMap[lastDiaper.diaperType] || '교체'}${statusTxt}`;
+        lastDiaperAuthor.textContent = lastDiaper.author || '-';
+      } else {
+        lastDiaperElapsed.textContent = '기록 없음';
+        lastDiaperElapsed.className = 'text-sm font-bold tracking-tight text-slate-400 truncate';
+        lastDiaperDetail.textContent = '-';
+        lastDiaperAuthor.textContent = '-';
+      }
     }
 
     function renderTodayFeedList(todayLogs) {
@@ -1555,7 +1868,292 @@
           </div>`;
       }).join('');
 
+      renderWeeklyPatternBar(allLogs);
       renderGrowthSection(allLogs);
+    }
+
+    // 최근 7일 24시간 패턴 타임바 (X축: 최근 7일, Y축: 00~24시, 자정 넘김 분할)
+    function renderWeeklyPatternBar(allLogs) {
+      const headerEl = document.getElementById('weeklyPatternHeader');
+      const gridEl = document.getElementById('weeklyPatternGrid');
+      if (!headerEl || !gridEl) return;
+
+      const todayStr = getLocalDateString(new Date());
+      const dayNames = ['일', '월', '화', '수', '목', '금', '토'];
+      const dayTotalMs = 24 * 3600 * 1000;
+      const now = Date.now();
+
+      const baseDate = new Date(`${state.statsDate}T00:00:00`);
+      const daysArr = [];
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date(baseDate);
+        d.setDate(baseDate.getDate() - i);
+        daysArr.push({
+          dateStr: getLocalDateString(d),
+          shortLabel: `${d.getMonth() + 1}/${d.getDate()}`,
+          weekday: dayNames[d.getDay()],
+          isToday: getLocalDateString(d) === todayStr,
+          isSelected: getLocalDateString(d) === state.statsDate
+        });
+      }
+
+      headerEl.innerHTML = daysArr.map(d => `
+        <button type="button" onclick="selectStatsDate('${d.dateStr}')" class="rounded-lg py-0.5 transition-colors ${d.isSelected ? 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 font-bold' : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-night-800'}">
+          <div class="text-[10px] leading-tight">${d.shortLabel}</div>
+          <div class="text-[9px] leading-tight ${d.isToday ? 'text-sky-500 font-bold' : 'opacity-75'}">${d.isToday ? '오늘' : d.weekday}</div>
+        </button>
+      `).join('');
+
+      const sleepLogs = allLogs.filter(l => l.category === 'sleep');
+
+      gridEl.innerHTML = daysArr.map(d => {
+        const dayStartMs = new Date(`${d.dateStr}T00:00:00`).getTime();
+        const dayEndMs = dayStartMs + dayTotalMs;
+        let itemsHtml = '';
+
+        sleepLogs.forEach(s => {
+          const overlap = getSleepOverlapMsForDate(s.startTime, s.endTime, d.dateStr);
+          if (overlap > 0) {
+            const clampedStart = Math.max(s.startTime, dayStartMs);
+            const topPct = ((clampedStart - dayStartMs) / dayTotalMs) * 100;
+            const heightPct = Math.max(1.2, (overlap / dayTotalMs) * 100);
+            const barColor = s.sleepKind === 'night' ? 'bg-indigo-500/80' : 'bg-indigo-400/70';
+            itemsHtml += `<div style="top:${topPct}%; height:${heightPct}%" class="absolute inset-x-1 rounded-sm ${barColor}" title="${s.sleepKind === 'night' ? '밤잠' : '낮잠'} ${formatTimeHM(s.startTime)}~${formatTimeHM(s.endTime)} (${formatDuration(overlap)})"></div>`;
+          }
+        });
+
+        if (state.activeSleep) {
+          const activeOverlap = getSleepOverlapMsForDate(state.activeSleep.startTime, now, d.dateStr);
+          if (activeOverlap > 0) {
+            const clampedStart = Math.max(state.activeSleep.startTime, dayStartMs);
+            const topPct = ((clampedStart - dayStartMs) / dayTotalMs) * 100;
+            const heightPct = Math.max(1.5, (activeOverlap / dayTotalMs) * 100);
+            itemsHtml += `<div style="top:${topPct}%; height:${heightPct}%" class="absolute inset-x-1 rounded-sm bg-emerald-500/80 animate-pulse" title="수면 중 (${formatDuration(activeOverlap)})"></div>`;
+          }
+        }
+
+        allLogs.filter(l => l.timestamp >= dayStartMs && l.timestamp < dayEndMs).forEach(l => {
+          const topPct = ((l.timestamp - dayStartMs) / dayTotalMs) * 100;
+          if (l.category === 'feed') {
+            const feedLabel = l.feedType === 'breast' ? `직수 ${l.leftMin + l.rightMin}분` : `${l.ml || 0}${l.feedType === 'solid' ? 'g' : 'ml'}`;
+            itemsHtml += `<div style="top:${topPct}%" class="absolute left-[22%] -translate-y-1/2 w-2 h-2 rounded-full bg-sky-400 ring-1 ring-white dark:ring-night-900 z-20" title="수유 ${formatTimeHM(l.timestamp)} · ${feedLabel}"></div>`;
+          } else if (l.category === 'diaper') {
+            const dotColor = (l.diaperType === 'poo' || l.diaperType === 'both') ? 'bg-emerald-400' : 'bg-amber-400';
+            itemsHtml += `<div style="top:${topPct}%" class="absolute right-[22%] -translate-y-1/2 w-1.5 h-1.5 rounded-full ${dotColor} ring-1 ring-white dark:ring-night-900 z-20" title="기저귀 ${formatTimeHM(l.timestamp)}"></div>`;
+          }
+        });
+
+        return `
+          <div onclick="selectStatsDate('${d.dateStr}')" class="relative h-full rounded-xl overflow-hidden cursor-pointer border transition-colors ${d.isSelected ? 'bg-indigo-50/70 dark:bg-indigo-950/30 border-indigo-400/70' : 'bg-slate-100/80 dark:bg-night-800/70 border-slate-200/60 dark:border-slate-700/50'}">
+            ${itemsHtml}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function selectStatsDate(dateStr) {
+      state.statsDate = dateStr;
+      renderStatsTab(getActiveLogs());
+      renderTrashList();
+    }
+
+    // WHO Child Growth Standards / 2017 질병관리청 영유아 표준 성장도표 (0~24개월, [P3, P15, P50, P85, P97])
+    const WHO_GROWTH_MONTHS = [0, 1, 2, 3, 4, 5, 6, 9, 12, 15, 18, 21, 24];
+    const WHO_GROWTH_STD = {
+      boy: {
+        weight: [
+          [2.5, 2.9, 3.3, 3.9, 4.3], [3.4, 3.9, 4.5, 5.1, 5.7], [4.4, 4.9, 5.6, 6.3, 7.0],
+          [5.1, 5.7, 6.4, 7.2, 7.9], [5.6, 6.2, 7.0, 7.8, 8.6], [6.1, 6.7, 7.5, 8.4, 9.2],
+          [6.4, 7.1, 7.9, 8.8, 9.7], [7.2, 8.0, 8.9, 9.9, 10.9], [7.8, 8.6, 9.6, 10.8, 11.8],
+          [8.4, 9.2, 10.3, 11.5, 12.7], [8.9, 9.8, 10.9, 12.2, 13.5], [9.4, 10.3, 11.5, 12.9, 14.3],
+          [9.8, 10.8, 12.2, 13.6, 15.1]
+        ],
+        height: [
+          [46.3, 48.0, 49.9, 51.8, 53.4], [51.1, 52.8, 54.7, 56.7, 58.4], [54.7, 56.4, 58.4, 60.4, 62.2],
+          [57.6, 59.4, 61.4, 63.5, 65.3], [60.0, 61.8, 63.9, 66.0, 67.8], [61.9, 63.8, 65.9, 68.0, 69.9],
+          [63.6, 65.5, 67.6, 69.8, 71.6], [67.7, 69.7, 72.0, 74.2, 76.2], [71.3, 73.4, 75.7, 78.1, 80.2],
+          [74.4, 76.6, 79.1, 81.7, 83.9], [77.2, 79.6, 82.3, 85.0, 87.3], [79.9, 82.3, 85.1, 88.0, 90.5],
+          [82.3, 84.8, 87.8, 90.9, 93.6]
+        ]
+      },
+      girl: {
+        weight: [
+          [2.4, 2.8, 3.2, 3.7, 4.2], [3.2, 3.6, 4.2, 4.8, 5.4], [4.0, 4.5, 5.1, 5.8, 6.5],
+          [4.6, 5.2, 5.8, 6.6, 7.4], [5.1, 5.7, 6.4, 7.3, 8.1], [5.5, 6.1, 6.9, 7.8, 8.7],
+          [5.8, 6.5, 7.3, 8.2, 9.2], [6.6, 7.3, 8.2, 9.3, 10.4], [7.1, 7.9, 8.9, 10.1, 11.3],
+          [7.7, 8.5, 9.6, 10.9, 12.2], [8.2, 9.1, 10.2, 11.6, 13.0], [8.7, 9.6, 10.9, 12.3, 13.8],
+          [9.2, 10.2, 11.5, 13.0, 14.6]
+        ],
+        height: [
+          [45.6, 47.2, 49.1, 51.0, 52.7], [50.0, 51.7, 53.7, 55.6, 57.4], [53.2, 55.0, 57.1, 59.1, 60.9],
+          [55.8, 57.7, 59.8, 61.9, 63.8], [58.0, 59.9, 62.1, 64.3, 66.2], [59.9, 61.8, 64.0, 66.2, 68.2],
+          [61.5, 63.5, 65.7, 68.0, 70.0], [65.6, 67.7, 70.1, 72.6, 74.7], [69.2, 71.4, 74.0, 76.6, 78.9],
+          [72.4, 74.8, 77.5, 80.2, 82.7], [75.2, 77.8, 80.7, 83.6, 86.2], [77.9, 80.6, 83.7, 86.7, 89.4],
+          [80.3, 83.2, 86.4, 89.6, 92.5]
+        ]
+      }
+    };
+
+    function switchGrowthChartMetric(metric) {
+      state.growthChartMetric = metric;
+      const wBtn = document.getElementById('gMetricWeightBtn');
+      const hBtn = document.getElementById('gMetricHeightBtn');
+      if (wBtn && hBtn) {
+        wBtn.className = metric === 'weight'
+          ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-violet-500 text-white'
+          : 'px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-500 dark:text-slate-400';
+        hBtn.className = metric === 'height'
+          ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-violet-500 text-white'
+          : 'px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-500 dark:text-slate-400';
+      }
+      renderGrowthCurveChart(getActiveLogs().filter(l => l.category === 'growth'));
+    }
+
+    function interpolateGrowthPercentiles(months, gender, metric) {
+      const clamped = Math.max(0, Math.min(24, months));
+      const arr = WHO_GROWTH_STD[gender === 'girl' ? 'girl' : 'boy'][metric];
+      let idx = 0;
+      for (let i = 0; i < WHO_GROWTH_MONTHS.length - 1; i++) {
+        if (clamped >= WHO_GROWTH_MONTHS[i] && clamped <= WHO_GROWTH_MONTHS[i + 1]) {
+          idx = i;
+          break;
+        }
+      }
+      const m0 = WHO_GROWTH_MONTHS[idx];
+      const m1 = WHO_GROWTH_MONTHS[idx + 1];
+      const t = m1 === m0 ? 0 : (clamped - m0) / (m1 - m0);
+      return [0, 1, 2, 3, 4].map(p => arr[idx][p] + (arr[idx + 1][p] - arr[idx][p]) * t);
+    }
+
+    function getPercentileBandLabel(val, pArr) {
+      if (val < pArr[0]) return '3 백분위 미만';
+      if (val < pArr[1]) return '3 ~ 15 백분위';
+      if (val < pArr[2]) return '15 ~ 50 백분위';
+      if (val < pArr[3]) return '50 ~ 85 백분위';
+      if (val <= pArr[4]) return '85 ~ 97 백분위';
+      return '97 백분위 초과';
+    }
+
+    function renderGrowthCurveChart(growthLogs) {
+      const chartEl = document.getElementById('growthCurveChart');
+      const badgeEl = document.getElementById('growthPercentileBadge');
+      if (!chartEl || !badgeEl) return;
+
+      const gender = state.settings.babyGender === 'girl' ? 'girl' : 'boy';
+      const genderLabel = gender === 'girl' ? '여아' : '남아';
+      const metric = state.growthChartMetric || 'weight';
+      const unit = metric === 'weight' ? 'kg' : 'cm';
+      const birthStr = state.settings.babyBirth;
+
+      if (!birthStr) {
+        badgeEl.textContent = `생년월일 미설정 (${genderLabel} 기준)`;
+        chartEl.innerHTML = `
+          <div class="py-5 px-3 text-center space-y-2">
+            <div class="text-xs text-slate-500 dark:text-slate-400">설정 탭에서 아기 <b>생년월일</b>과 <b>성별</b>을 입력하면<br>월령별 표준 성장곡선과 백분위가 표시됩니다.</div>
+            <button type="button" onclick="switchTab('settings')" class="px-3 py-1.5 rounded-xl bg-violet-500/15 text-violet-500 dark:text-violet-400 text-xs font-bold">설정 탭으로 이동</button>
+          </div>`;
+        return;
+      }
+
+      const birthTs = new Date(`${birthStr}T00:00:00`).getTime();
+      const points = growthLogs
+        .filter(g => (metric === 'weight' ? g.weightKg != null : g.heightCm != null))
+        .map(g => ({
+          months: Math.max(0, (g.timestamp - birthTs) / (30.4375 * 86400000)),
+          val: metric === 'weight' ? g.weightKg : g.heightCm,
+          dateStr: getLocalDateString(new Date(g.timestamp))
+        }))
+        .filter(p => p.months <= 25)
+        .sort((a, b) => a.months - b.months);
+
+      const maxBabyMonth = points.length > 0 ? Math.max(...points.map(p => p.months)) : Math.max(0, (Date.now() - birthTs) / (30.4375 * 86400000));
+      const maxMonth = maxBabyMonth <= 6 ? 9 : (maxBabyMonth <= 12 ? 15 : 24);
+      const stdSeries = WHO_GROWTH_STD[gender][metric];
+      const visibleIndices = WHO_GROWTH_MONTHS.map((m, i) => ({ m, i })).filter(o => o.m <= maxMonth);
+
+      const stdVals = visibleIndices.flatMap(o => [stdSeries[o.i][0], stdSeries[o.i][4]]);
+      const babyVals = points.map(p => p.val);
+      const minY = Math.floor((Math.min(...stdVals, ...babyVals) - (metric === 'weight' ? 0.5 : 2)) * 2) / 2;
+      const maxY = Math.ceil((Math.max(...stdVals, ...babyVals) + (metric === 'weight' ? 0.5 : 2)) * 2) / 2;
+
+      const W = 320, H = 175, padL = 32, padR = 26, padT = 12, padB = 22;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+      const xOf = (m) => padL + (m / maxMonth) * plotW;
+      const yOf = (v) => padT + plotH - ((v - minY) / Math.max(0.1, maxY - minY)) * plotH;
+
+      // P15~P85 정상 구간 음영 폴리곤
+      const upperPts = visibleIndices.map(o => `${xOf(o.m).toFixed(1)},${yOf(stdSeries[o.i][3]).toFixed(1)}`).join(' ');
+      const lowerPts = [...visibleIndices].reverse().map(o => `${xOf(o.m).toFixed(1)},${yOf(stdSeries[o.i][1]).toFixed(1)}`).join(' ');
+
+      const curveStyles = [
+        { pIdx: 0, label: '3%', stroke: '#94a3b8', width: 1, dash: '3,3', opacity: 0.6 },
+        { pIdx: 1, label: '15%', stroke: '#64748b', width: 1, dash: '2,2', opacity: 0.7 },
+        { pIdx: 2, label: '50%', stroke: '#6366f1', width: 1.6, dash: '', opacity: 0.9 },
+        { pIdx: 3, label: '85%', stroke: '#64748b', width: 1, dash: '2,2', opacity: 0.7 },
+        { pIdx: 4, label: '97%', stroke: '#94a3b8', width: 1, dash: '3,3', opacity: 0.6 }
+      ];
+
+      const curvesSvg = curveStyles.map(cs => {
+        const pts = visibleIndices.map(o => `${xOf(o.m).toFixed(1)},${yOf(stdSeries[o.i][cs.pIdx]).toFixed(1)}`).join(' ');
+        const lastO = visibleIndices[visibleIndices.length - 1];
+        const ly = yOf(stdSeries[lastO.i][cs.pIdx]);
+        return `
+          <polyline fill="none" stroke="${cs.stroke}" stroke-width="${cs.width}" stroke-dasharray="${cs.dash}" opacity="${cs.opacity}" points="${pts}" />
+          <text x="${W - padR + 3}" y="${(ly + 3).toFixed(1)}" font-size="8" fill="${cs.pIdx === 2 ? '#818cf8' : '#94a3b8'}" font-weight="${cs.pIdx === 2 ? '700' : '400'}">${cs.label}</text>
+        `;
+      }).join('');
+
+      // X축 눈금
+      const xTicks = maxMonth <= 9 ? [0, 3, 6, 9] : (maxMonth <= 15 ? [0, 3, 6, 9, 12, 15] : [0, 6, 12, 18, 24]);
+      const xAxisSvg = xTicks.map(m => `
+        <line x1="${xOf(m).toFixed(1)}" y1="${padT}" x2="${xOf(m).toFixed(1)}" y2="${padT + plotH}" stroke="#64748b" stroke-opacity="0.15" />
+        <text x="${xOf(m).toFixed(1)}" y="${H - 5}" text-anchor="middle" font-size="8.5" fill="#94a3b8">${m}개월</text>
+      `).join('');
+
+      // Y축 눈금 (4단계)
+      const ySteps = 4;
+      let yAxisSvg = '';
+      for (let i = 0; i <= ySteps; i++) {
+        const v = minY + ((maxY - minY) * i) / ySteps;
+        const y = yOf(v);
+        yAxisSvg += `
+          <line x1="${padL}" y1="${y.toFixed(1)}" x2="${padL + plotW}" y2="${y.toFixed(1)}" stroke="#64748b" stroke-opacity="0.15" />
+          <text x="${padL - 4}" y="${(y + 3).toFixed(1)}" text-anchor="end" font-size="8.5" fill="#94a3b8">${v.toFixed(metric === 'weight' ? 1 : 0)}</text>
+        `;
+      }
+
+      // 우리 아기 선 + 점
+      let babySvg = '';
+      if (points.length > 0) {
+        const bLine = points.map(p => `${xOf(p.months).toFixed(1)},${yOf(p.val).toFixed(1)}`).join(' ');
+        babySvg += `<polyline fill="none" stroke="#a855f7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" points="${bLine}" />`;
+        babySvg += points.map((p, idx) => {
+          const isLast = idx === points.length - 1;
+          return `<circle cx="${xOf(p.months).toFixed(1)}" cy="${yOf(p.val).toFixed(1)}" r="${isLast ? 4.2 : 3}" fill="#a855f7" stroke="#ffffff" stroke-width="1.5"><title>${p.dateStr} (${p.months.toFixed(1)}개월): ${p.val}${unit}</title></circle>`;
+        }).join('');
+
+        const latest = points[points.length - 1];
+        const pArr = interpolateGrowthPercentiles(latest.months, gender, metric);
+        const band = getPercentileBandLabel(latest.val, pArr);
+        badgeEl.textContent = `${genderLabel} · ${latest.months.toFixed(1)}개월 ${latest.val}${unit} → ${band}`;
+      } else {
+        badgeEl.textContent = `${genderLabel} 기준 · ${metric === 'weight' ? '몸무게' : '키'} 기록을 추가하면 표시됩니다`;
+      }
+
+      chartEl.innerHTML = `
+        <svg viewBox="0 0 ${W} ${H}" class="w-full h-auto overflow-visible">
+          <polygon points="${upperPts} ${lowerPts}" fill="#6366f1" fill-opacity="0.1" />
+          ${yAxisSvg}
+          ${xAxisSvg}
+          ${curvesSvg}
+          ${babySvg}
+        </svg>
+        <div class="flex items-center justify-between text-[10px] text-slate-400 px-1 pt-1">
+          <span>음영: 15~85 백분위 · 실선: 50%(중앙값)</span>
+          <span class="text-violet-500 dark:text-violet-400 font-bold">● 우리 아기 (${unit})</span>
+        </div>
+      `;
     }
 
     function renderGrowthSection(allLogs) {
@@ -1580,6 +2178,8 @@
       document.getElementById('latestGrowthDate').textContent = growthLogs[0]
         ? getLocalDateString(new Date(growthLogs[0].timestamp))
         : '-';
+
+      renderGrowthCurveChart(growthLogs);
 
       const listEl = document.getElementById('growthHistoryList');
       if (growthLogs.length === 0) {
@@ -1639,9 +2239,178 @@
 
     /**
      * ============================================================================
-     * 5. 소아과 문진용 요약 복사 & CSV 백업 내보내기
+     * 5. 소아과용 최근 3일 요약 카드, 문진 복사 & JSON/CSV 백업 내보내기
      * ============================================================================
      */
+    function openPediatricModal() {
+      renderPediatricModal(getActiveLogs());
+      document.getElementById('pediatricModal').classList.remove('hidden');
+    }
+
+    function renderPediatricModal(allLogs) {
+      const now = Date.now();
+      const metaEl = document.getElementById('pediatricBabyMeta');
+      const maxBadgeEl = document.getElementById('pediatricMaxTempBadge');
+      const chartEl = document.getElementById('pediatricTempChart');
+      const medSummaryEl = document.getElementById('pediatricMedSummary');
+      const daysEl = document.getElementById('pediatricDaysContainer');
+
+      const genderTxt = state.settings.babyGender === 'girl' ? '여아' : '남아';
+      let ageTxt = '생년월일 미설정';
+      if (state.settings.babyBirth) {
+        const diffDays = Math.max(0, Math.floor((now - new Date(`${state.settings.babyBirth}T00:00:00`).getTime()) / 86400000));
+        ageTxt = `생후 ${diffDays}일 (${(diffDays / 30.4375).toFixed(1)}개월)`;
+      }
+      const latestW = allLogs.find(l => l.category === 'growth' && l.weightKg != null);
+      const wTxt = latestW ? ` · 최근 ${latestW.weightKg}kg` : '';
+      metaEl.textContent = `${state.settings.babyName} (${genderTxt}) · ${ageTxt}${wTxt}`;
+
+      // 최근 72시간 체온/투약 기록
+      const cutoff72h = now - 72 * 3600000;
+      const tempLogs = allLogs
+        .filter(l => l.category === 'health' && l.temp != null && l.timestamp >= cutoff72h)
+        .sort((a, b) => a.timestamp - b.timestamp);
+
+      if (tempLogs.length > 0) {
+        const maxLog = tempLogs.reduce((m, c) => c.temp > m.temp ? c : m, tempLogs[0]);
+        const isHigh = maxLog.temp >= 38.0;
+        const isMild = maxLog.temp >= 37.5;
+        maxBadgeEl.textContent = `최고 ${maxLog.temp.toFixed(1)}°C (${formatTimeHM(maxLog.timestamp)})`;
+        maxBadgeEl.className = isHigh
+          ? 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-500 text-white'
+          : (isMild ? 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500 text-white' : 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-500');
+      } else {
+        maxBadgeEl.textContent = '최근 72시간 체온 기록 없음';
+        maxBadgeEl.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-200 dark:bg-night-900 text-slate-400';
+      }
+
+      renderPediatricTempChart(tempLogs, cutoff72h, now, chartEl);
+
+      const recentMeds = tempLogs.filter(h => (h.med || h.tag) && (h.med || h.tag) !== '투약 없음');
+      if (recentMeds.length > 0) {
+        const lastMed = recentMeds[recentMeds.length - 1];
+        medSummaryEl.innerHTML = `<span class="text-rose-500 dark:text-rose-400 font-bold">최근 투약:</span> ${lastMed.med || lastMed.tag}${lastMed.medDetail ? ' (' + lastMed.medDetail + ')' : ''} · ${formatTimeHM(lastMed.timestamp)} (${formatDuration(now - lastMed.timestamp)} 전)`;
+      } else {
+        medSummaryEl.textContent = '최근 72시간 해열제/투약 기록 없음';
+      }
+
+      // 최근 3일 (오늘, 어제, 그저께) 일별 요약
+      const dayLabels = ['오늘', '어제', '그저께'];
+      const dayCardsHtml = [0, 1, 2].map(offset => {
+        const d = new Date();
+        d.setDate(d.getDate() - offset);
+        const dStr = getLocalDateString(d);
+        const dLogs = allLogs.filter(l => getLocalDateString(new Date(l.timestamp)) === dStr);
+
+        const feeds = dLogs.filter(l => l.category === 'feed');
+        const totalMl = feeds.reduce((acc, cur) => acc + (cur.ml || 0), 0);
+        const breastMin = feeds.filter(f => f.feedType === 'breast').reduce((acc, cur) => acc + (cur.leftMin || 0) + (cur.rightMin || 0), 0);
+
+        const diapers = dLogs.filter(l => l.category === 'diaper');
+        const peeCnt = diapers.filter(l => l.diaperType === 'pee' || l.diaperType === 'both').length;
+        const pooLogs = diapers.filter(l => l.diaperType === 'poo' || l.diaperType === 'both');
+        const pooCnt = pooLogs.length;
+        const diaperNotes = diapers
+          .map(l => {
+            const p = [];
+            if (l.stoolStatus) p.push(l.stoolStatus);
+            if (l.memo) p.push(l.memo);
+            return p.length > 0 ? `${formatTimeHM(l.timestamp)} ${p.join('/')}` : '';
+          })
+          .filter(Boolean);
+
+        const healths = dLogs.filter(l => l.category === 'health');
+        const maxTemp = healths.length > 0 ? Math.max(...healths.map(h => h.temp || 0)) : null;
+        const symSet = new Set();
+        const medList = [];
+        healths.forEach(h => {
+          if (Array.isArray(h.symptoms)) h.symptoms.forEach(s => symSet.add(s));
+          const m = h.med || h.tag;
+          if (m && m !== '투약 없음') medList.push(`${formatTimeHM(h.timestamp)} ${m}${h.medDetail ? '(' + h.medDetail + ')' : ''}`);
+        });
+
+        const tempColor = maxTemp == null ? 'text-slate-400' : (maxTemp >= 38.0 ? 'text-rose-500' : (maxTemp >= 37.5 ? 'text-amber-500' : 'text-emerald-500'));
+
+        return `
+          <div class="bg-slate-50 dark:bg-night-800/70 rounded-2xl p-3.5 border border-slate-200/70 dark:border-slate-700/70 space-y-2">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs font-extrabold ${offset === 0 ? 'text-rose-500' : 'text-slate-700 dark:text-slate-200'}">${dayLabels[offset]}</span>
+                <span class="text-[11px] text-slate-400">${dStr}</span>
+              </div>
+              <span class="text-xs font-bold ${tempColor}">${maxTemp != null ? `최고 ${maxTemp.toFixed(1)}°C` : '체온 정상/미기록'}</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-center bg-white dark:bg-night-900/80 rounded-xl p-2">
+              <div>
+                <div class="text-[10px] text-slate-400">수유량</div>
+                <div class="text-xs font-bold text-sky-500">${totalMl}ml</div>
+                <div class="text-[10px] text-slate-400">${feeds.length}회${breastMin > 0 ? ` · 직수${breastMin}분` : ''}</div>
+              </div>
+              <div class="border-x border-slate-100 dark:border-slate-800">
+                <div class="text-[10px] text-slate-400">소변</div>
+                <div class="text-xs font-bold text-amber-500">${peeCnt}회</div>
+                <div class="text-[10px] text-slate-400">기저귀</div>
+              </div>
+              <div>
+                <div class="text-[10px] text-slate-400">대변</div>
+                <div class="text-xs font-bold text-emerald-500">${pooCnt}회</div>
+                <div class="text-[10px] text-slate-400 truncate">${pooLogs.some(p => p.stoolStatus) ? pooLogs.find(p => p.stoolStatus).stoolStatus : '-'}</div>
+              </div>
+            </div>
+            ${diaperNotes.length > 0 ? `<div class="text-[11px] text-slate-500 dark:text-slate-400"><b>배변 메모:</b> ${diaperNotes.join(', ')}</div>` : ''}
+            ${symSet.size > 0 ? `<div class="text-[11px] text-amber-600 dark:text-amber-400"><b>증상:</b> ${Array.from(symSet).join(', ')}</div>` : ''}
+            ${medList.length > 0 ? `<div class="text-[11px] text-rose-500 dark:text-rose-400"><b>투약:</b> ${medList.join(', ')}</div>` : ''}
+          </div>`;
+      }).join('');
+
+      daysEl.innerHTML = dayCardsHtml;
+    }
+
+    function renderPediatricTempChart(tempLogs, startMs, endMs, containerEl) {
+      const W = 320, H = 115, padL = 32, padR = 14, padT = 10, padB = 20;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+      const minT = Math.min(36.0, ...(tempLogs.length ? tempLogs.map(t => t.temp - 0.3) : [36.0]));
+      const maxT = Math.max(39.0, ...(tempLogs.length ? tempLogs.map(t => t.temp + 0.3) : [39.0]));
+      const xOf = (ts) => padL + ((ts - startMs) / Math.max(1, endMs - startMs)) * plotW;
+      const yOf = (temp) => padT + plotH - ((temp - minT) / Math.max(0.1, maxT - minT)) * plotH;
+
+      const y375 = yOf(37.5);
+      const y380 = yOf(38.0);
+
+      let pointsSvg = '';
+      if (tempLogs.length > 0) {
+        const poly = tempLogs.map(t => `${xOf(t.timestamp).toFixed(1)},${yOf(t.temp).toFixed(1)}`).join(' ');
+        pointsSvg += `<polyline fill="none" stroke="#f43f5e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${poly}" />`;
+        pointsSvg += tempLogs.map(t => {
+          const cx = xOf(t.timestamp).toFixed(1);
+          const cy = yOf(t.temp).toFixed(1);
+          const hasMed = (t.med || t.tag) && (t.med || t.tag) !== '투약 없음';
+          const fill = t.temp >= 38.0 ? '#f43f5e' : (t.temp >= 37.5 ? '#f59e0b' : '#10b981');
+          return `
+            ${hasMed ? `<circle cx="${cx}" cy="${cy}" r="6" fill="none" stroke="#6366f1" stroke-width="1.5" />` : ''}
+            <circle cx="${cx}" cy="${cy}" r="3.5" fill="${fill}" stroke="#ffffff" stroke-width="1.2"><title>${formatTimeHM(t.timestamp)} · ${t.temp.toFixed(1)}°C${hasMed ? ' (' + (t.med || t.tag) + ')' : ''}</title></circle>
+          `;
+        }).join('');
+      } else {
+        pointsSvg = `<text x="${padL + plotW / 2}" y="${padT + plotH / 2 + 3}" text-anchor="middle" font-size="10" fill="#94a3b8">최근 72시간 체온 측정 기록이 없습니다</text>`;
+      }
+
+      containerEl.innerHTML = `
+        <svg viewBox="0 0 ${W} ${H}" class="w-full h-auto">
+          <line x1="${padL}" y1="${y380.toFixed(1)}" x2="${W - padR}" y2="${y380.toFixed(1)}" stroke="#f43f5e" stroke-width="1" stroke-dasharray="4,3" opacity="0.8" />
+          <text x="${padL - 4}" y="${(y380 + 3).toFixed(1)}" text-anchor="end" font-size="8.5" fill="#f43f5e" font-weight="700">38.0</text>
+          <line x1="${padL}" y1="${y375.toFixed(1)}" x2="${W - padR}" y2="${y375.toFixed(1)}" stroke="#f59e0b" stroke-width="1" stroke-dasharray="3,3" opacity="0.8" />
+          <text x="${padL - 4}" y="${(y375 + 3).toFixed(1)}" text-anchor="end" font-size="8.5" fill="#f59e0b" font-weight="700">37.5</text>
+          <line x1="${padL}" y1="${(padT + plotH).toFixed(1)}" x2="${W - padR}" y2="${(padT + plotH).toFixed(1)}" stroke="#64748b" stroke-opacity="0.25" />
+          <text x="${padL}" y="${H - 4}" font-size="8.5" fill="#94a3b8">72시간 전</text>
+          <text x="${padL + plotW / 2}" y="${H - 4}" text-anchor="middle" font-size="8.5" fill="#94a3b8">36시간 전</text>
+          <text x="${W - padR}" y="${H - 4}" text-anchor="end" font-size="8.5" fill="#94a3b8">현재</text>
+          ${pointsSvg}
+        </svg>
+      `;
+    }
+
     function copyPediatricSummary() {
       const now = Date.now();
       const allLogs = getActiveLogs();
@@ -1754,10 +2523,47 @@ ${healthText}`;
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `${state.settings.babyName}_육아기록_${getLocalDateString(new Date())}.csv`;
+      const ymd = getLocalDateString(new Date()).replace(/-/g, '');
+      a.download = `BabyTracker_Backup_${ymd}.csv`;
       a.click();
       URL.revokeObjectURL(url);
-      showToast('CSV 파일 다운로드가 시작되었습니다.');
+      showToast('CSV 백업 파일 다운로드가 시작되었습니다.');
+    }
+
+    async function exportToJSON() {
+      let payload = {
+        exportedAt: new Date().toISOString(),
+        schemaVersion: 'v1',
+        settings: state.settings,
+        activeSleep: state.activeSleep,
+        logs: state.logs
+      };
+
+      try {
+        if (db) {
+          const snap = await db.ref('babyTracker/v1').once('value');
+          if (snap.exists()) {
+            payload = {
+              exportedAt: new Date().toISOString(),
+              schemaVersion: 'v1',
+              ...snap.val()
+            };
+          }
+        }
+      } catch (err) {
+        console.warn('Firebase live snapshot failed, falling back to local state:', err);
+      }
+
+      const jsonStr = JSON.stringify(payload, null, 2);
+      const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      const ymd = getLocalDateString(new Date()).replace(/-/g, '');
+      a.download = `BabyTracker_Backup_${ymd}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('JSON 전체 백업 파일 다운로드가 시작되었습니다.');
     }
 
     /**
@@ -1823,6 +2629,7 @@ ${healthText}`;
       document.getElementById('feedMlDisplay').textContent = state.modalFeed.ml;
       document.getElementById('feedTimePreview').textContent = '방금 (현재 시각)';
       document.getElementById('feedCustomDateTime').value = toDateTimeLocalString(new Date());
+      renderFormulaPresetChips();
       document.getElementById('feedModal').classList.remove('hidden');
     }
 
@@ -1887,19 +2694,48 @@ ${healthText}`;
     function openSleepManualModal() {
       const now = new Date();
       const oneHourAgo = new Date(now.getTime() - 3600000);
-      document.getElementById('manualSleepStart').value = formatTimeHM(oneHourAgo.getTime());
-      document.getElementById('manualSleepEnd').value = formatTimeHM(now.getTime());
+      document.getElementById('manualSleepStart').value = toDateTimeLocalString(oneHourAgo);
+      document.getElementById('manualSleepEnd').value = toDateTimeLocalString(now);
+      updateManualSleepPreview();
       document.getElementById('sleepManualModal').classList.remove('hidden');
     }
 
-    function selectSleepKind(kind) {
-      state.modalSleep.kind = kind;
-      document.getElementById('skind-nap').className = kind === 'nap'
-        ? 'py-3 rounded-2xl font-bold text-sm bg-indigo-500 text-white'
-        : 'py-3 rounded-2xl font-bold text-sm bg-slate-100 dark:bg-night-800 text-slate-500';
-      document.getElementById('skind-night').className = kind === 'night'
-        ? 'py-3 rounded-2xl font-bold text-sm bg-indigo-500 text-white'
-        : 'py-3 rounded-2xl font-bold text-sm bg-slate-100 dark:bg-night-800 text-slate-500';
+    function shiftManualSleepDate(deltaDaysFromToday) {
+      const startInput = document.getElementById('manualSleepStart');
+      const endInput = document.getElementById('manualSleepEnd');
+      const targetBase = new Date();
+      targetBase.setDate(targetBase.getDate() + deltaDaysFromToday);
+      const targetDateStr = getLocalDateString(targetBase);
+
+      const startTimePart = (startInput.value && startInput.value.includes('T')) ? startInput.value.split('T')[1] : '22:00';
+      const endTimePart = (endInput.value && endInput.value.includes('T')) ? endInput.value.split('T')[1] : '23:00';
+
+      let sDate = new Date(`${targetDateStr}T${startTimePart}`);
+      let eDate = new Date(`${targetDateStr}T${endTimePart}`);
+      if (sDate.getTime() >= eDate.getTime()) {
+        sDate.setDate(sDate.getDate() - 1);
+      }
+      startInput.value = toDateTimeLocalString(sDate);
+      endInput.value = toDateTimeLocalString(eDate);
+      updateManualSleepPreview();
+    }
+
+    function updateManualSleepPreview() {
+      const previewEl = document.getElementById('manualSleepPreview');
+      if (!previewEl) return;
+      const sMs = new Date(document.getElementById('manualSleepStart').value).getTime();
+      const eMs = new Date(document.getElementById('manualSleepEnd').value).getTime();
+      if (isNaN(sMs) || isNaN(eMs)) {
+        previewEl.textContent = '잠든 시각과 일어난 시각을 선택해주세요.';
+        previewEl.className = 'text-xs text-slate-400 font-medium bg-slate-100 dark:bg-night-800 px-3.5 py-2 rounded-xl text-center';
+      } else if (eMs <= sMs) {
+        previewEl.textContent = '일어난 시각이 잠든 시각보다 빠릅니다. 날짜를 확인해주세요.';
+        previewEl.className = 'text-xs text-rose-500 font-bold bg-rose-500/10 px-3.5 py-2 rounded-xl text-center';
+      } else {
+        const autoLabel = getAutoSleepKind(sMs) === 'night' ? '밤잠' : '낮잠';
+        previewEl.textContent = `총 수면 시간: ${formatDuration(eMs - sMs)} (${autoLabel} 자동 분류)`;
+        previewEl.className = 'text-xs text-indigo-500 dark:text-indigo-400 font-bold bg-indigo-500/10 px-3.5 py-2 rounded-xl text-center';
+      }
     }
 
     function openHealthModal() {
@@ -2002,6 +2838,8 @@ ${healthText}`;
     function syncSettingsInputs() {
       document.getElementById('settingBabyName').value = state.settings.babyName || '';
       document.getElementById('settingBabyBirth').value = state.settings.babyBirth || '';
+      const genderEl = document.getElementById('settingBabyGender');
+      if (genderEl) genderEl.value = state.settings.babyGender || 'boy';
       document.getElementById('settingFeedInterval').value = state.settings.feedIntervalHours || 3;
       document.getElementById('settingDefaultMl').value = state.settings.defaultMl || 120;
     }
@@ -2099,16 +2937,9 @@ ${healthText}`;
       } else if (log.category === 'sleep') {
         commonTimeSec.classList.add('hidden');
         dynContainer.innerHTML = `
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">수면 구분</label>
-            <select id="editSleepKind" class="w-full px-3.5 py-3 rounded-2xl bg-slate-100 dark:bg-night-800 text-sm font-bold">
-              <option value="nap" ${log.sleepKind !== 'night' ? 'selected' : ''}>낮잠</option>
-              <option value="night" ${log.sleepKind === 'night' ? 'selected' : ''}>밤잠</option>
-            </select>
-          </div>
           <div class="space-y-2">
             <div>
-              <label class="block text-xs text-slate-400 mb-1">잠든 시각</label>
+              <label class="block text-xs text-slate-400 mb-1">잠든 시각 <span class="text-[10px] text-indigo-400">(19~06시 밤잠 자동 분류)</span></label>
               <input id="editSleepStartDt" type="datetime-local" value="${toDateTimeLocalString(new Date(log.startTime))}" class="w-full px-3.5 py-3 rounded-2xl bg-slate-100 dark:bg-night-800 text-sm font-bold">
             </div>
             <div>
@@ -2238,7 +3069,7 @@ ${healthText}`;
           showToast('일어난 시각은 잠든 시각보다 나중이어야 합니다.');
           return;
         }
-        updates.sleepKind = document.getElementById('editSleepKind').value;
+        updates.sleepKind = getAutoSleepKind(sMs);
         updates.startTime = sMs;
         updates.endTime = eMs;
         updates.timestamp = eMs;
@@ -2288,15 +3119,18 @@ ${healthText}`;
       document.getElementById('iosInstallBanner').classList.add('hidden');
     }
 
-    // 초기 실행 및 30초마다 경과 시간 자동 갱신
+    // 초기 실행: 타이머는 1초마다 경량 갱신, 전체 UI는 60초마다 동기화 갱신
     window.addEventListener('DOMContentLoaded', () => {
       updateRoleBadgeUI();
       applyLocalPrefsUI();
       checkIosInstallPrompt();
       initFirebase();
       setInterval(() => {
+        updateLiveTimers();
+      }, 1000);
+      setInterval(() => {
         renderAll();
-      }, 30000);
+      }, 60000);
     });
   </script>
 </body>
